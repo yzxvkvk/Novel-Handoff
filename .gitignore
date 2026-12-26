@@ -1,0 +1,30 @@
+# Dependencies and package-manager caches
+node_modules/
+.pnpm-store/
+
+# Local build and test output
+dist/
+.tmp/
+*.log
+*.tmp
+*.bak
+test-results/
+playwright-report/
+
+# Runtime data, browser profile, source TXT and exported binaries
+data/
+小说自动搬运数据/
+*.txt
+*.exe
+*.zip
+
+# Secrets and local configuration
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+
+# OS metadata
+Thumbs.db
+.DS_Store

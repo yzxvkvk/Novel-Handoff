@@ -1,0 +1,59 @@
+{
+  "name": "novel-handoff-desktop",
+  "productName": "小说自动搬运",
+  "version": "1.0.0",
+  "description": "将本地导出的 TXT 小说按指定章序搬运到番茄作家后台",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64"
+  },
+  "dependencies": {
+    "playwright-core": "^1.57.0"
+  },
+  "devDependencies": {
+    "electron": "39.8.10",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "local.novel.handoff",
+    "productName": "小说自动搬运",
+    "electronDist": "node_modules/electron/dist",
+    "asar": true,
+    "electronLanguages": [
+      "zh-CN",
+      "en-US"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "live-server.js",
+      "lib/order-runner.js",
+      "lib/txt-adapter.js",
+      "lib/fanqie-browser.js",
+      "lib/runtime-paths.js",
+      "web/live.html",
+      "web/live.js",
+      "package.json",
+      "!data/**",
+      "!.tmp/**",
+      "!**/*.map"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "小说自动搬运.exe"
+    }
+  }
+}

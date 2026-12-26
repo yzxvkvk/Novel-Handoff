@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>小说顺序搬运</title>
+  <script>
+    if (location.protocol === 'file:') location.replace('http://127.0.0.1:8765/');
+  </script>
+  <style>
+    :root { --ink:#182126; --muted:#5e6b70; --line:#d7dfe1; --paper:#f1f5f3; --panel:#fff; --teal:#126b63; --teal-dark:#0b504a; --amber:#9b5b12; --red:#a12f2f; --blue:#245d87; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.5 "Microsoft YaHei UI","Segoe UI",sans-serif; }
+    main { max-width:1180px; margin:0 auto; padding:24px 22px 44px; }
+    header { display:flex; justify-content:space-between; gap:18px; align-items:flex-start; margin-bottom:16px; }
+    h1 { margin:0 0 3px; font-size:24px; letter-spacing:0; }
+    h2 { margin:0 0 13px; font-size:16px; }
+    .sub { color:var(--muted); }
+    .header-actions { display:flex; gap:8px; align-items:center; justify-content:flex-end; flex-wrap:wrap; }
+    .connection { flex:none; border:1px solid var(--line); border-radius:6px; padding:6px 10px; font-weight:600; background:#fff; color:var(--muted); }
+    .connection.ok { border-color:#95c5b8; background:#eaf6f2; color:#115d54; }
+    .connection.bad { border-color:#e0aaa8; background:#fff1f0; color:#8e2929; }
+    .band { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:18px; margin-bottom:14px; }
+    .form-grid { display:grid; grid-template-columns:minmax(220px,1.6fr) minmax(120px,.65fr) minmax(90px,.45fr); gap:12px; margin-bottom:11px; }
+    .form-grid.target { grid-template-columns:minmax(220px,1.6fr) minmax(140px,.7fr); align-items:end; }
+    .choice-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:12px; }
+    label { display:block; color:var(--muted); font-size:12px; font-weight:600; margin-bottom:5px; }
+    input,select { width:100%; height:38px; border:1px solid #bfcbcf; border-radius:6px; padding:0 10px; background:#fff; color:var(--ink); font:inherit; }
+    input:focus,select:focus { outline:2px solid rgba(18,107,99,.18); border-color:var(--teal); }
+    input:disabled,select:disabled { background:#f2f4f4; color:#788489; }
+    .hint { color:var(--muted); font-size:12px; min-height:18px; }
+    .form-actions { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+    .folder-picker { flex:1; min-width:0; }
+    .folder-controls { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:end; }
+    .folder-controls input { min-width:0; background:#f7f9f8; }
+    .action-buttons { display:grid; grid-template-columns:repeat(2,142px); gap:8px; }
+    .action-buttons button { width:100%; height:40px; padding:0 14px; white-space:nowrap; }
+    button { border:1px solid var(--line); border-radius:6px; padding:8px 14px; font:inherit; font-weight:600; cursor:pointer; background:#fff; color:var(--ink); }
+    button.primary { background:var(--teal); border-color:var(--teal); color:#fff; }
+    button.primary:hover:not(:disabled) { background:var(--teal-dark); }
+    button:disabled { cursor:not-allowed; opacity:.44; }
+    .books { display:grid; grid-template-columns:1fr 36px 1fr; gap:10px; align-items:center; }
+    .book { border-left:4px solid var(--teal); padding-left:11px; min-width:0; }
+    .book span { display:block; color:var(--muted); font-size:12px; }
+    .book strong { display:block; font-size:16px; overflow-wrap:anywhere; }
+    .arrow { text-align:center; color:var(--muted); font-size:20px; }
+    .rules { display:flex; gap:7px; flex-wrap:wrap; margin-top:13px; }
+    .rule { border:1px solid var(--line); border-radius:4px; padding:3px 7px; color:var(--muted); font-size:12px; }
+    .progress-head { display:flex; justify-content:space-between; gap:16px; align-items:baseline; }
+    .step { font-size:18px; font-weight:700; }
+    .count { color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .track { height:9px; background:#e4ebe8; border-radius:4px; margin:12px 0 7px; overflow:hidden; }
+    .bar { height:100%; width:0; background:var(--teal); transition:width .22s ease; }
+    .meta { color:var(--muted); font-size:12px; }
+    .notice { display:none; border-left:4px solid var(--amber); background:#fff7e9; color:#75420c; padding:9px 11px; margin-top:12px; border-radius:4px; }
+    .reason { display:none; border-left:4px solid var(--red); background:#fff0f0; color:#792323; padding:10px 12px; margin-top:12px; border-radius:4px; overflow-wrap:anywhere; }
+    .actions { display:flex; gap:9px; flex-wrap:wrap; margin-top:14px; }
+    .table-wrap { overflow-x:auto; }
+    table { border-collapse:collapse; width:100%; min-width:690px; }
+    th,td { text-align:left; border-bottom:1px solid var(--line); padding:10px 9px; vertical-align:top; }
+    th { color:var(--muted); font-size:12px; font-weight:600; }
+    tr:last-child td { border-bottom:0; }
+    .num { font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .state { display:inline-block; min-width:60px; border-radius:4px; padding:2px 7px; text-align:center; font-size:12px; background:#edf0f1; color:#526067; }
+    .state.working { background:#e5f3f0; color:#0d6159; }
+    .state.accepted { background:#dff0e4; color:#205e32; }
+    .state.stopped { background:#fbe4e4; color:#8a2828; }
+    .empty { color:var(--muted); padding:24px 9px; text-align:center; }
+    .title-cell { min-width:190px; }
+    .combo { position:relative; display:grid; grid-template-columns:minmax(0,1fr) 38px; }
+    .combo input { border-right:0; border-radius:6px 0 0 6px; }
+    .combo-toggle { width:38px; height:38px; padding:0; border-radius:0 6px 6px 0; display:flex; align-items:center; justify-content:center; }
+    .caret { width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:6px solid #4e5e64; }
+    .combo-menu { position:absolute; z-index:30; top:42px; left:0; right:0; max-height:260px; overflow:auto; background:#fff; border:1px solid #b7c5c8; border-radius:6px; box-shadow:0 8px 24px rgba(28,48,52,.14); }
+    .combo-option { display:block; width:100%; border:0; border-bottom:1px solid #e3e9e9; border-radius:0; padding:9px 11px; text-align:left; font-weight:500; background:#fff; }
+    .combo-option:last-child { border-bottom:0; }
+    .combo-option:hover { background:#edf6f3; }
+    .combo-option small { display:block; color:var(--muted); font-weight:400; margin-top:2px; }
+    .combo-empty { padding:11px; color:var(--muted); }
+    .modal-backdrop { position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(18,29,33,.48); }
+    .modal-backdrop[hidden] { display:none; }
+    .picker-modal { width:min(680px,100%); max-height:min(78vh,660px); display:flex; flex-direction:column; background:#fff; border-radius:8px; box-shadow:0 18px 54px rgba(10,26,30,.28); overflow:hidden; }
+    .picker-head { display:flex; justify-content:space-between; gap:14px; align-items:flex-start; padding:16px 18px 12px; border-bottom:1px solid var(--line); }
+    .picker-title { font-size:17px; font-weight:700; }
+    .picker-path { color:var(--muted); font-size:12px; margin-top:3px; overflow-wrap:anywhere; }
+    .picker-list { min-height:180px; overflow:auto; padding:5px 0; }
+    .picker-row { display:grid; grid-template-columns:68px minmax(0,1fr) auto; gap:10px; align-items:center; width:100%; border:0; border-bottom:1px solid #e6ebeb; border-radius:0; padding:10px 18px; background:#fff; text-align:left; font-weight:500; }
+    .picker-row:hover { background:#edf6f3; }
+    .picker-kind { color:var(--muted); font-size:12px; font-weight:500; }
+    .picker-name { min-width:0; overflow-wrap:anywhere; }
+    .picker-enter { color:var(--teal); font-size:12px; }
+    .picker-empty { padding:38px 18px; color:var(--muted); text-align:center; }
+    .picker-footer { display:flex; justify-content:space-between; gap:10px; padding:12px 18px 15px; border-top:1px solid var(--line); }
+    .picker-nav { display:flex; gap:8px; }
+    .picker-footer button { min-width:132px; }
+    @media(max-width:760px) {
+      main { padding:16px 12px 32px; }
+      header { display:block; }
+      .header-actions { justify-content:flex-start; margin-top:10px; }
+      .connection { display:inline-block; margin-top:0; }
+      .form-grid,.form-grid.target { grid-template-columns:1fr; }
+      .choice-grid { grid-template-columns:1fr; }
+      .books { grid-template-columns:1fr; }
+      .arrow { display:none; }
+      .band { padding:15px; }
+      .form-actions { align-items:stretch; flex-direction:column; }
+      .form-actions > button { width:100%; }
+      .folder-controls { grid-template-columns:1fr; }
+      .action-buttons { grid-template-columns:1fr 1fr; width:100%; }
+      .picker-row { grid-template-columns:58px minmax(0,1fr); }
+      .picker-enter { display:none; }
+      .picker-footer { flex-wrap:wrap; }
+      .picker-nav { width:100%; }
+      .picker-nav button, .picker-footer > button { flex:1; min-width:0; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>小说顺序搬运</h1><div class="sub">导出 TXT 到番茄章节的批次进度窗口</div></div>
+    <div class="header-actions">
+      <button id="openBrowser" type="button">打开番茄专用浏览器</button>
+      <div id="connection" class="connection">正在检查番茄专用窗口</div>
+    </div>
+  </header>
+
+  <section class="band">
+    <h2>批次来源与目标</h2>
+    <div class="form-grid">
+      <div>
+        <label for="sourceBook">来源书名</label>
+        <select id="sourceBook"></select>
+      </div>
+      <div>
+        <label for="sourceStart">来源起始章序</label>
+        <input id="sourceStart" type="number" min="1" step="1" value="1">
+      </div>
+      <div>
+        <label for="count">搬运章数</label>
+        <input id="count" type="number" min="1" step="1" value="1">
+      </div>
+    </div>
+    <div id="sourceHint" class="hint"></div>
+
+    <div class="form-grid target">
+      <div>
+        <label for="targetBook">番茄目标书</label>
+        <div class="combo">
+          <input id="targetBook" autocomplete="off" aria-autocomplete="none">
+          <button id="targetDropdown" class="combo-toggle" type="button" aria-label="显示番茄作品列表" aria-expanded="false"><span class="caret"></span></button>
+          <div id="targetMenu" class="combo-menu" hidden></div>
+        </div>
+      </div>
+      <div>
+        <label for="targetStart">目标起始章序</label>
+        <input id="targetStart" type="number" min="1" step="1" value="1">
+      </div>
+    </div>
+    <div id="targetHint" class="hint"></div>
+    <div class="choice-grid">
+      <div>
+        <label for="typoChoice">错别字提示</label>
+        <select id="typoChoice">
+          <option value="ignore">忽略并继续</option>
+          <option value="return-to-edit">返回修改</option>
+        </select>
+      </div>
+      <div>
+        <label for="aiChoice">AI 提示</label>
+        <select id="aiChoice">
+          <option value="no">否</option>
+          <option value="yes">是</option>
+        </select>
+      </div>
+      <div>
+        <label for="draftChoice">草稿提示</label>
+        <select id="draftChoice">
+          <option value="continue-editing">继续编辑</option>
+          <option value="save-draft">保存草稿</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <div class="folder-picker">
+        <label for="folderPath">来源文件夹或 TXT 文件</label>
+        <div class="folder-controls">
+          <input id="folderPath" type="text" readonly>
+          <div class="action-buttons">
+            <button id="pickSource" type="button">选择文件/夹</button>
+            <button id="planAction" class="primary">生成计划</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="books">
+      <div class="book"><span>来源</span><strong id="sourceName">尚未生成计划</strong></div>
+      <div class="arrow">→</div>
+      <div class="book"><span>目标</span><strong id="targetName">尚未生成计划</strong></div>
+    </div>
+    <div class="rules">
+      <span id="typoRule" class="rule"></span>
+      <span id="aiRule" class="rule"></span>
+      <span id="draftRule" class="rule"></span>
+      <span class="rule">其他情况：立即停止</span>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="progress-head"><div id="step" class="step">等待生成计划</div><div id="countProgress" class="count">0 / 0</div></div>
+    <div class="track"><div id="bar" class="bar"></div></div>
+    <div id="meta" class="meta"></div>
+    <div id="notice" class="notice"></div>
+    <div id="reason" class="reason"></div>
+    <div class="actions">
+      <button id="confirm" class="primary">确认本批</button>
+      <button id="run" class="primary">开始正式发布</button>
+    </div>
+  </section>
+
+  <section class="band table-wrap">
+    <table>
+      <thead><tr><th>目标章号</th><th>来源章号</th><th>章节名</th><th>状态</th><th>结果</th></tr></thead>
+      <tbody id="rows"><tr><td class="empty" colspan="5">尚未生成批次计划</td></tr></tbody>
+    </table>
+  </section>
+</main>
+<div id="pickerModal" class="modal-backdrop" hidden>
+  <section class="picker-modal" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+    <header class="picker-head">
+      <div>
+        <div id="pickerTitle" class="picker-title">选择文件夹或 TXT 文件</div>
+        <div id="pickerPath" class="picker-path"></div>
+      </div>
+      <button id="pickerClose" type="button">取消</button>
+    </header>
+    <div id="pickerList" class="picker-list"></div>
+    <footer class="picker-footer">
+      <div class="picker-nav">
+        <button id="pickerDrives" type="button">磁盘</button>
+        <button id="pickerUp" type="button">上一级</button>
+      </div>
+      <button id="pickerChooseFolder" class="primary" type="button">选择当前文件夹</button>
+    </footer>
+  </section>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
